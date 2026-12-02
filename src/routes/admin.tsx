@@ -871,7 +871,7 @@ function Judging({
     await onChanged();
   };
 
-  // Works in every phase (the Edit form, which also has Delete, is hidden once results are published).
+  // Works in every phase, as does Edit (the form never touches results_published).
   const removeContest = async () => {
     const count = entries.length;
     const ok = await confirmAction({
@@ -936,15 +936,13 @@ function Judging({
             <Trash2 className="size-4" />
             {deleting ? "Deleting…" : "Delete"}
           </button>
-          {!contest.results_published && (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-            >
-              Edit
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+          >
+            Edit
+          </button>
           {!contest.results_published && (
             <button
               type="button"
