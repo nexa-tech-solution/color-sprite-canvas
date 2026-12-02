@@ -52,6 +52,7 @@ import deletePlayerSql from "../../supabase/migrations/0004_admin_delete_player.
 import publishedAtSql from "../../supabase/migrations/0005_results_published_at.sql?raw";
 import chatSql from "../../supabase/migrations/0008_submission_chat.sql?raw";
 import realtimeSql from "../../supabase/migrations/0007_realtime_submissions.sql?raw";
+import rerankSql from "../../supabase/migrations/0012_rerank_published.sql?raw";
 import { create } from "zustand";
 import {
   Dialog,
@@ -821,6 +822,16 @@ function Judging({
     if (error) {
       reportError(error);
       await load();
+      return;
+    }
+    if (contest.results_published) {
+      // Already published: re-rank and move prize stars to the new podium.
+      const { error: rerankError } = await supabase.rpc("rerank_contest", {
+        p_contest_id: contest.id,
+      });
+      if (rerankError) reportError(rerankError);
+      else toast.success("Ranking and prize stars updated");
+      await load();
     }
   };
 
@@ -1015,39 +1026,33 @@ function Judging({
                       </button>
                     </div>
                     <div className="text-[11px] text-slate-400">{fmt(entry.updated_at)}</div>
-                    {!contest.results_published ? (
-                      <>
-                        <div className="mt-2 flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                          <span>Score</span>
-                          <span className={entry.score != null ? "text-slate-700" : ""}>
-                            {entry.score != null ? `${entry.score}/10` : "not scored"}
-                          </span>
-                        </div>
-                        <div className="mt-1 grid grid-cols-10 gap-0.5" aria-label="Score 1 to 10">
-                          {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
-                            <button
-                              key={value}
-                              type="button"
-                              onClick={() => void setScore(entry, value)}
-                              aria-pressed={entry.score === value}
-                              className={`rounded py-1 text-xs font-bold tabular-nums ${
-                                entry.score === value
-                                  ? "bg-slate-900 text-white"
-                                  : entry.score != null && value < entry.score
-                                    ? "bg-slate-200 text-slate-600"
-                                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                              }`}
-                            >
-                              {value}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    ) : (
-                      entry.score != null && (
-                        <div className="mt-1 text-sm text-slate-500">Score {entry.score}/10</div>
-                      )
-                    )}
+                    <>
+                      <div className="mt-2 flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        <span>Score</span>
+                        <span className={entry.score != null ? "text-slate-700" : ""}>
+                          {entry.score != null ? `${entry.score}/10` : "not scored"}
+                        </span>
+                      </div>
+                      <div className="mt-1 grid grid-cols-10 gap-0.5" aria-label="Score 1 to 10">
+                        {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => void setScore(entry, value)}
+                            aria-pressed={entry.score === value}
+                            className={`rounded py-1 text-xs font-bold tabular-nums ${
+                              entry.score === value
+                                ? "bg-slate-900 text-white"
+                                : entry.score != null && value < entry.score
+                                  ? "bg-slate-200 text-slate-600"
+                                  : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                            }`}
+                          >
+                            {value}
+                          </button>
+                        ))}
+                      </div>
+                    </>
                     <ChatButton
                       count={messages.filter((m) => m.submission_id === entry.id).length}
                       unread={
@@ -1402,7 +1407,7 @@ function ChatButton({
 
 // Migrations the admin page relies on. All are safe to run again, so the setup dialog always offers all of them.
 const SETUP_SQL =
-  [scoresSql, deletePlayerSql, publishedAtSql, realtimeSql, chatSql]
+  [scoresSql, deletePlayerSql, publishedAtSql, realtimeSql, chatSql, rerankSql]
     .map((sql) => sql.trim())
     .join("\n\n") + "\n";
 // 42703 missing column · PGRST202 missing function · PGRST204 missing column (writes) · PGRST205 missing table/view
