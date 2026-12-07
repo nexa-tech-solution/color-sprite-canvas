@@ -144,7 +144,7 @@ export async function refreshPlayer() {
 
 export type NameResult = "saved" | "taken" | "offline";
 
-/** Save the nickname. Names are unique; "taken" means pick another one. */
+/** Save the nickname. Names may repeat (migration 0014); "taken" only comes from an older database. */
 export async function setPlayerName(rawName: string): Promise<NameResult> {
   const name = rawName.trim().slice(0, 24);
   if (!name) return "taken";

@@ -34,7 +34,6 @@ import { useNow } from "@/components/contest/useContestData";
 import { StarArtists } from "@/components/contest/StarArtists";
 import { LoadingImage } from "@/components/contest/LoadingImage";
 import { AppNav, useNavPageClass } from "@/components/nav/AppNav";
-import { usePlayerStore } from "@/lib/player";
 import {
   Dialog,
   DialogClose,
@@ -331,9 +330,13 @@ function ContestPage() {
       )}
 
       {ranked.length > 0 ? (
-        <Leaderboard entries={ranked} />
+        <Leaderboard entries={ranked} myEntryId={entry?.id} />
       ) : (
-        <Competitors entries={entries.filter((item) => !item.rank)} phase={phase} />
+        <Competitors
+          entries={entries.filter((item) => !item.rank)}
+          phase={phase}
+          myEntryId={entry?.id}
+        />
       )}
 
       {pastStars.length > 0 && (
@@ -346,11 +349,10 @@ function ContestPage() {
 }
 
 /** Final ranking, 1 → last. Top 3 get medals (and won prize stars). */
-function Leaderboard({ entries }: { entries: ContestEntry[] }) {
-  const myName = usePlayerStore((state) => state.name);
+function Leaderboard({ entries, myEntryId }: { entries: ContestEntry[]; myEntryId?: string }) {
   const [open, setOpen] = useState<ContestEntry | null>(null);
-  const isMe = (item: ContestEntry) =>
-    Boolean(myName) && item.player_name.trim().toLowerCase() === myName!.trim().toLowerCase();
+  // By submission id, not name: nicknames can be shared.
+  const isMe = (item: ContestEntry) => item.id === myEntryId;
 
   return (
     <section className="mt-6" aria-labelledby="leaderboard">
@@ -427,16 +429,16 @@ function Leaderboard({ entries }: { entries: ContestEntry[] }) {
 function Competitors({
   entries,
   phase,
+  myEntryId,
 }: {
   entries: ContestEntry[];
   phase: ReturnType<typeof contestPhase>;
+  myEntryId?: string;
 }) {
-  const myName = usePlayerStore((state) => state.name);
   const [open, setOpen] = useState<ContestEntry | null>(null);
   if (entries.length === 0) return null;
   const showDrawings = entries.some((item) => item.image_path);
-  const isMe = (item: ContestEntry) =>
-    Boolean(myName) && item.player_name.trim().toLowerCase() === myName!.trim().toLowerCase();
+  const isMe = (item: ContestEntry) => item.id === myEntryId;
 
   return (
     <section className="mt-6" aria-labelledby="competitors">
