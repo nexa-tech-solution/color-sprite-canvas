@@ -102,7 +102,8 @@ export function initPlayer(): Promise<void> {
         // Name typed while offline (or before sign-in finished): sync it up.
         const { error } = await supabase
           .from("players")
-          .insert({ device_id: deviceId, name: localName });
+          // upsert: the device may already have a nameless row from collecting the daily gift.
+          .upsert({ device_id: deviceId, name: localName });
         if (isDuplicateName(error)) {
           // Someone took it meanwhile — clearing the name re-opens the name sheet.
           writeLocalName(null);

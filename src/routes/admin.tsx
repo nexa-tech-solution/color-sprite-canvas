@@ -1126,7 +1126,13 @@ function Players({ supabase }: { supabase: SupabaseClient }) {
       .order("points", { ascending: false })
       .limit(500);
     if (error) reportError(error);
-    setRows((data ?? []) as PlayerRow[]);
+    // Players get a nameless row when they collect stars before entering a contest.
+    setRows(
+      ((data ?? []) as (Omit<PlayerRow, "name"> & { name: string | null })[]).map((row) => ({
+        ...row,
+        name: row.name ?? "(no name yet)",
+      })),
+    );
     setLoaded(true);
   }, [supabase]);
 

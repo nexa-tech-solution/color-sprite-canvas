@@ -1,7 +1,7 @@
 Daily gift and interstitial unlock setup
 
 Apply migrations/0009_daily_rewards.sql to Supabase.
-Daily gift: 10 stars once per Vietnam calendar day. Artist name required.
+Daily gift: 10 stars once per Vietnam calendar day. No artist name needed (migration 0013); the name is asked only when sending a contest drawing.
 Deploy the web and rebuild the native app for the new ad bridge.
 
 Native configuration: coloring/src/interstitialAdUnits.json
